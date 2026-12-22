@@ -31,7 +31,8 @@ def mode_label(report):
 def lines(report):
     history = report.get("history") or {}
     verification = report.get("verification") or {}
-    result = [("Dutchman: ok — " + mode_label(report)) if report.get("ok") else "Dutchman: failed",
+    state = "incomplete" if report.get("incomplete") else "ok"
+    result = [("Dutchman: {} — {}".format(state, mode_label(report))) if report.get("ok") else "Dutchman: failed",
               "History: mapped {} / rebuilt {} / total {}".format(
                   history.get("mapped", 0), history.get("rebuilt", 0), history.get("total", 0)),
               "Verification: {} — {}".format(verification.get("status", "unknown"),
@@ -103,6 +104,11 @@ def as_html(report):
                     "geometry only": "Imported as geometry only"}[label]
         colour = "#7bc67b" if label == "full history" else "#e0b050"
         result.append('<p><b style="color:{}">{}</b></p>'.format(colour, headline))
+        if report.get("incomplete"):
+            reason = report.get("reason")
+            detail = reason.get("message") if isinstance(reason, dict) else None
+            result.append('<p><b style="color:#e06c6c">Incomplete</b> — {}</p>'.format(html.escape(
+                str(detail or "something in the source is missing here. See the notes below."))))
         if label == "geometry only":
             result.append("<p>The shapes are in your document, but without editable feature history.</p>")
         if history.get("total"):

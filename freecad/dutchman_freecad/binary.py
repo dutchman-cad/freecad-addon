@@ -80,7 +80,7 @@ def resolve(configured="", install_dir=None, auto_download=False, confirm=None, 
 
 
 def _open(url):
-    request = urllib.request.Request(url, headers={"User-Agent": "Dutchman-FreeCAD/0.1.8"})
+    request = urllib.request.Request(url, headers={"User-Agent": "Dutchman-FreeCAD/0.1.9"})
     try:
         return urllib.request.urlopen(request, timeout=120)
     except (urllib.error.URLError, OSError) as error:

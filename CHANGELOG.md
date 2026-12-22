@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.9
+
+- A design that Dutchman wrote but could not complete, for example because a part could not be placed, is now imported and marked **Incomplete** in the import report. Before, the import failed.
+
 ## 0.1.8
 
 - Installing through the Addon Manager no longer copies two test macros into your macro folder. An earlier install leaves them there until you uninstall the add-on or delete them.

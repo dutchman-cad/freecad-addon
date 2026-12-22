@@ -9,7 +9,7 @@ import types
 import unittest
 from unittest.mock import Mock, patch
 
-from freecad.dutchman_freecad import importer
+from freecad.dutchman_freecad import importer, report
 
 
 class ImporterTests(unittest.TestCase):
@@ -76,6 +76,36 @@ class ImporterTests(unittest.TestCase):
         self.app.newDocument.assert_not_called()
         self.assertFalse(self.macro_path.parent.exists())
         self.assertFalse(importer.LAST_REPORT["ok"])
+
+    def test_incomplete_design_is_imported_and_says_so(self):
+        self.payload = {"ok": False, "mode": "import", "error": None, "verification": {
+            "status": "partial", "reason": "synthetic part was not placed"},
+            "reason": {"code": "unplaced_parts", "message": "2 <synthetic> parts are missing"}}
+        self.returncode = 3
+        self.assertIs(importer.open(str(self.source)), self.document)
+        self.document.commitTransaction.assert_called_once()
+        self.assertTrue(importer.LAST_REPORT["incomplete"])
+        self.assertIn("Dutchman: incomplete", "\n".join(report.lines(importer.LAST_REPORT)))
+        page = report.as_html(importer.LAST_REPORT)
+        self.assertIn("Incomplete", page)
+        self.assertIn("synthetic part was not placed", page)
+        self.assertIn("2 &lt;synthetic&gt; parts are missing", page)
+        self.assertNotIn("Import failed", page)
+
+    def test_exit_three_with_an_error_or_without_partial_status_still_fails(self):
+        self.returncode = 3
+        for payload in ({"ok": False, "error": {"message": "synthetic failure"},
+                         "verification": {"status": "partial"}},
+                        {"ok": False}):
+            self.payload = payload
+            with self.subTest(payload), self.assertRaises(importer.ImportError):
+                importer.open(str(self.source))
+        self.app.newDocument.assert_not_called()
+
+    def test_complete_design_is_not_called_incomplete(self):
+        importer.open(str(self.source))
+        self.assertIn("Dutchman: ok", "\n".join(report.lines(importer.LAST_REPORT)))
+        self.assertNotIn("Incomplete", report.as_html(importer.LAST_REPORT))
 
     def test_invalid_json_creates_no_document(self):
         self.payload = "invalid JSON"
