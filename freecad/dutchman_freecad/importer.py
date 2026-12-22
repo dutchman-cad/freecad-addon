@@ -68,7 +68,13 @@ def _convert(filename, docname=None):
             except ValueError as error:
                 raise ImportError("Dutchman returned an invalid JSON conversion report") from error
             LAST_REPORT = report
-            if process.returncode or not report.get("ok"):
+            # Exit code 3 means a design that was written but is incomplete, for example because
+            # a part could not be placed: import it, and say in the panel that something is missing.
+            incomplete = (process.returncode == 3 and not report.get("error") and
+                          (report.get("verification") or {}).get("status") == "partial")
+            if incomplete:
+                report = LAST_REPORT = dict(report, ok=True, incomplete=True)
+            elif process.returncode or not report.get("ok"):
                 error = report.get("error") or {}
                 detail = error.get("message", str(error)) if isinstance(error, dict) else str(error)
                 raise ImportError("Dutchman conversion failed: " + detail)
