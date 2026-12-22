@@ -145,4 +145,11 @@ def open(filename):
 
 
 def insert(filename, docname):
+    import FreeCAD as app
+    if docname not in app.listDocuments():
+        # FreeCAD.loadFile passes an empty name, meaning the active document.
+        # Dropping a file on a FreeCAD with no document passes a name ("Unnamed")
+        # that does not exist yet. With no target, open into a new document.
+        active = None if docname else app.ActiveDocument
+        docname = active.Name if active else None
     return _convert(filename, docname)

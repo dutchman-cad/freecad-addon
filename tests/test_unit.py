@@ -5,14 +5,17 @@ import io
 import json
 import os
 from pathlib import Path
+import re
+import sys
 import tarfile
 import tempfile
 import threading
+import types
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import unittest
 from unittest.mock import patch
 
-from freecad.dutchman_freecad import binary, formats, report
+from freecad.dutchman_freecad import binary, formats, importer, report
 from freecad.dutchman_freecad.importer import _execute_macro
 
 
@@ -312,6 +315,47 @@ class MacroTests(unittest.TestCase):
                 _execute_macro(path, app, document)
         self.assertEqual(document.Label, "imported")
         self.assertNotIn("ActiveDocument", vars(app))
+
+
+class InsertTargetTests(unittest.TestCase):
+    def target(self, docname, documents=(), active=None):
+        app = types.ModuleType("FreeCAD")
+        app.listDocuments = lambda: {name: None for name in documents}
+        app.ActiveDocument = types.SimpleNamespace(Name=active) if active else None
+        with patch.dict(sys.modules, {"FreeCAD": app}), patch.object(importer, "_convert") as convert:
+            importer.insert("part.ipt", docname)
+        return convert.call_args.args[1]
+
+    def test_keeps_an_existing_target(self):
+        self.assertEqual("Model", self.target("Model", ["Model", "Other"], "Other"))
+
+    def test_empty_name_uses_the_active_document(self):
+        self.assertEqual("Model", self.target("", ["Model"], "Model"))
+
+    def test_empty_name_without_documents_opens_one(self):
+        self.assertIsNone(self.target(""))
+
+    def test_missing_name_opens_one(self):
+        self.assertIsNone(self.target("Unnamed"))
+
+
+class VersionTests(unittest.TestCase):
+    def test_every_stated_version_matches(self):
+        root = Path(__file__).resolve().parents[1]
+        places = {
+            "package.xml": r"<version>([^<]+)</version>",
+            "pyproject.toml": r'(?m)^version = "([^"]+)"',
+            "freecad/dutchman_freecad/__init__.py": r'__version__ = "([^"]+)"',
+            "freecad/dutchman_freecad/binary.py": r"Dutchman-FreeCAD/([\d.]+)",
+            "PRIVACY.md": r"Dutchman-FreeCAD/([\d.]+)",
+            "CHANGELOG.md": r"(?m)^## ([\d.]+)",
+        }
+        found = {}
+        for name, pattern in places.items():
+            match = re.search(pattern, (root / name).read_text(encoding="utf-8"))
+            found[name] = match and match.group(1)
+        self.assertNotIn(None, found.values(), found)
+        self.assertEqual(len(set(found.values())), 1, found)
 
 
 if __name__ == "__main__":

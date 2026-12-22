@@ -34,6 +34,22 @@ def run():
     inserted = importer.insert(str(fixture), document.Name)
     assert inserted.Name == document.Name and len(document.Objects) > count
     assert set(FreeCAD.listDocuments()) == before | {document.Name}, "Unexpected extra document"
+    # Extension-based loading. FreeCAD.loadFile inserts with an empty document
+    # name: into the active document, or a new one when there is none.
+    # FreeCADGui.open is not part of this route: it is for macros and scene
+    # files such as Open Inventor and VRML, and refuses STEP and STL too.
+    count = len(document.Objects)
+    FreeCAD.setActiveDocument(document.Name)
+    FreeCAD.loadFile(str(fixture))
+    assert len(document.Objects) > count, "loadFile must insert into the active document"
+    assert set(FreeCAD.listDocuments()) == before | {document.Name}, "loadFile made an extra document"
+    for name in list(FreeCAD.listDocuments()):
+        FreeCAD.closeDocument(name)
+    FreeCAD.loadFile(str(fixture))
+    names = list(FreeCAD.listDocuments())
+    assert len(names) == 1, "loadFile must open a document when there is none"
+    document = FreeCAD.getDocument(names[0])
+    assert document.Label == fixture.stem and document.Objects
     os.write(1, b"Namespaced FreeCAD import and insert integration tests passed\n")
     return document
 
