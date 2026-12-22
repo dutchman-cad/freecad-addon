@@ -18,6 +18,8 @@ try:
     os.environ["DUTCHMAN_TEST_LIBRARY"] = "1"
     from freecad_import_test import run
     from freecad.dutchman_freecad.gui import qt
+    import gui_open_routes
+    gui_open_routes.run(root / "tests" / "fixtures" / "generated_unit_cube.f3d")
     run()
     FreeCADGui.getMainWindow().resize(1280, 900)
     core, widgets = qt()

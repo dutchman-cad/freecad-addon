@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.8
+
+- Installing through the Addon Manager no longer copies two test macros into your macro folder. An earlier install leaves them there until you uninstall the add-on or delete them.
+- Dragging a CAD file onto a FreeCAD with no open document now opens it, instead of failing with `Unknown document 'Unnamed'`.
+- `FreeCAD.loadFile` with a Dutchman file type now imports into the active document, or opens a new one, instead of failing with `Unknown document ''`.
+
 ## 0.1.7
 
 - The Dutchman download is written to disk as it arrives and unpacked from that file, instead of being held in memory two or three times over. The release archives are 280 to 390 MB, which was over a gigabyte of RAM at peak on a small machine.

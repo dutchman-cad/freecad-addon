@@ -91,7 +91,7 @@ timeout 12m dbus-run-session -- flatpak run --no-documents-portal --filesystem=h
  --env=PATH="$private/stubs:/app/bin:/usr/bin" \
  --env=WALK_DIR="$WALK_DIR" --env=WALK_PRIVATE="$private" \
  --env=WALK_ROOT="$root" --env=DUTCHMAN_BIN="$DUTCHMAN_BIN" \
- org.freecad.FreeCAD "$root/tests/ui_walk.FCMacro" > "$WALK_DIR/freecad.log" 2>&1
+ org.freecad.FreeCAD "$root/tests/ui_walk.py" > "$WALK_DIR/freecad.log" 2>&1
 result=$?
 set -e
 if [ -d "$private/converted" ]; then

@@ -5,7 +5,12 @@ export DUTCHMAN_BIN="$PWD/.ci-tools/bin/dutchman"
 export ADDON_ROOT="$PWD"
 export QTWEBENGINE_DISABLE_SANDBOX=1
 if [ "${1:-}" = gui ]; then
-    timeout 5m xvfb-run -a .ci-tools/squashfs-root/AppRun tests/gui_screenshot.FCMacro < /dev/null
+    log=$(mktemp)
+    trap 'rm "$log"' EXIT
+    # The fixture argument comes first, so the macro can check what it opened.
+    timeout 5m xvfb-run -a .ci-tools/squashfs-root/AppRun tests/fixtures/generated_unit_cube.f3d \
+        tests/gui_screenshot.py < /dev/null 2>&1 | tee "$log"
+    grep -q 'GUI open routes passed' "$log"
     test -s out/dutchman-report.png
 else
     log=$(mktemp)

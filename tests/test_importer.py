@@ -30,6 +30,7 @@ class ImporterTests(unittest.TestCase):
         self.app.Console = types.SimpleNamespace(PrintMessage=Mock(), PrintError=Mock())
         self.app.newDocument = Mock(return_value=self.document)
         self.app.getDocument = Mock(return_value=self.document)
+        self.app.listDocuments = Mock(return_value={"Synthetic": self.document})
         self.app.setActiveDocument = Mock()
         self.app.closeDocument = Mock()
         params = Mock()
